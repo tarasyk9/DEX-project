@@ -5,3 +5,4 @@ src/contract.LiquidityPool.mdx
 src/contract.VaultMultisig.mdx
 src/interface.ISwap.mdx
 src/library.Roles.mdx
+src/mocks/contract.FaucetToken.mdx

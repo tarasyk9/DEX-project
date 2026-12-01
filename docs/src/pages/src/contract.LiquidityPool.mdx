@@ -1,17 +1,42 @@
 ---
 title: "LiquidityPool"
-description: "Manages liquidity and executes token swaps for a two-token DEX pool"
+description: "Two-token constant-product AMM pool. Anyone can provide liquidity and receives LP tokens (this contract is itself the ERC-20 LP token) representing a share of the reserves."
 ---
 
 # LiquidityPool
 
-[Git Source](https://github.com/tarasyk9/DEX-project/blob/65533ada8ce86eea939855b5e7715733e43cbc6f/src/LiquidityPool.sol)
+[Git Source](https://github.com/tarasyk9/DEX-project/blob/cc86da413fa00406fba3112dd5dd314fa2831886/src/LiquidityPool.sol)
 
-**Inherits:** [ISwap](/src/interface.ISwap), AccessControl, ReentrancyGuard
+**Inherits:** [ISwap](/src/interface.ISwap), ERC20, AccessControl, ReentrancyGuard
 
 **Title:** Liquidity Pool
 
-Manages liquidity and executes token swaps for a two-token DEX pool
+Two-token constant-product AMM pool. Anyone can provide liquidity and receives
+LP tokens (this contract is itself the ERC-20 LP token) representing a share of the reserves.
+
+<i>
+
+Swap fees stay in the pool and therefore accrue to liquidity providers.
+
+</i>
+
+## Constants
+
+### MINIMUM_LIQUIDITY
+
+LP tokens permanently locked on first deposit to prevent share-price manipulation
+
+```solidity
+uint256 public constant MINIMUM_LIQUIDITY = 1000;
+```
+
+### DEAD_ADDRESS
+
+Address that receives the permanently locked minimum liquidity
+
+```solidity
+address public constant DEAD_ADDRESS = 0x000000000000000000000000000000000000dEaD;
+```
 
 ## State Variables
 
@@ -85,11 +110,27 @@ EIP712Swap public eip712Swap;
 
 ### onlyAdminOrEIP712Swap
 
-Restricts swap execution to administrators or authorized EIP-712 executors
+Restricts delegated swap execution to administrators or authorized EIP-712 executors
 
 ```solidity
 modifier onlyAdminOrEIP712Swap();
 ```
+
+<a id="ensure-uint256"></a>
+
+### ensure
+
+Reverts if the deadline has passed
+
+```solidity
+modifier ensure(uint256 _deadline);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _deadline | `uint256` |  |
 
 <a id="constructor-address-uint256-address-uint256-address-address"></a>
 
@@ -105,7 +146,7 @@ constructor(
         uint256 _token1Decimals,
         address _feeManager,
         address _eip712Swap
-    );
+    ) ERC20("DEX Liquidity Provider", "DEX-LP");
 ```
 
 **Parameters**
@@ -119,47 +160,192 @@ constructor(
 | _feeManager | `address` | Address of the FeeManager contract |
 | _eip712Swap | `address` | Address of the authorized EIP712Swap contract |
 
-<a id="addliquidity-address-uint256"></a>
+<a id="addliquidity-uint256-uint256-uint256-uint256-uint256"></a>
 
 ### addLiquidity
 
-Add liquidity to the pool (admin only)
+Deposits both pool tokens and mints LP tokens to the caller
+
+<i>
+
+On the first deposit the caller sets the price. Later deposits are adjusted to the
+current reserve ratio, so at most the desired amounts are taken.
+
+</i>
 
 ```solidity
-function addLiquidity(address _token, uint256 _amount) external onlyRole(Roles.ADMIN_ROLE);
+function addLiquidity(
+        uint256 _amount0Desired,
+        uint256 _amount1Desired,
+        uint256 _amount0Min,
+        uint256 _amount1Min,
+        uint256 _deadline
+    ) external nonReentrant ensure(_deadline) returns (uint256 amount0, uint256 amount1, uint256 liquidity);
 ```
 
 **Parameters**
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _token | `address` | Address of the token to deposit |
-| _amount | `uint256` | Amount of tokens to deposit |
+| _amount0Desired | `uint256` | Maximum amount of token0 to deposit |
+| _amount1Desired | `uint256` | Maximum amount of token1 to deposit |
+| _amount0Min | `uint256` | Minimum amount of token0 that must be deposited (slippage protection) |
+| _amount1Min | `uint256` | Minimum amount of token1 that must be deposited (slippage protection) |
+| _deadline | `uint256` | Unix timestamp after which the transaction reverts |
 
-<a id="removeliquidity-address-uint256"></a>
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| amount0 | `uint256` | Amount of token0 actually deposited |
+| amount1 | `uint256` | Amount of token1 actually deposited |
+| liquidity | `uint256` | Amount of LP tokens minted |
+
+<a id="removeliquidity-uint256-uint256-uint256-uint256"></a>
 
 ### removeLiquidity
 
-Remove liquidity from the pool (admin only)
+Burns LP tokens and returns the proportional share of both reserves
 
 ```solidity
-function removeLiquidity(address _token, uint256 _amount) external onlyRole(Roles.ADMIN_ROLE);
+function removeLiquidity(uint256 _liquidity, uint256 _amount0Min, uint256 _amount1Min, uint256 _deadline)
+        external
+        nonReentrant
+        ensure(_deadline)
+        returns (uint256 amount0, uint256 amount1);
 ```
 
 **Parameters**
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _token | `address` | Address of the token to withdraw |
-| _amount | `uint256` | Amount of tokens to withdraw |
+| _liquidity | `uint256` | Amount of LP tokens to burn |
+| _amount0Min | `uint256` | Minimum amount of token0 to receive |
+| _amount1Min | `uint256` | Minimum amount of token1 to receive |
+| _deadline | `uint256` | Unix timestamp after which the transaction reverts |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| amount0 | `uint256` | Amount of token0 returned |
+| amount1 | `uint256` | Amount of token1 returned |
+
+<a id="quoteaddliquidity-uint256-uint256"></a>
+
+### quoteAddLiquidity
+
+Returns the token amounts that would be deposited for the desired amounts
+
+```solidity
+function quoteAddLiquidity(uint256 _amount0Desired, uint256 _amount1Desired)
+        external
+        view
+        returns (uint256 amount0, uint256 amount1);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _amount0Desired | `uint256` | Maximum amount of token0 |
+| _amount1Desired | `uint256` | Maximum amount of token1 |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| amount0 | `uint256` | Amount of token0 that would be deposited |
+| amount1 | `uint256` | Amount of token1 that would be deposited |
+
+<a id="swapexacttokensfortokens-address-address-uint256-uint256-uint256"></a>
+
+### swapExactTokensForTokens
+
+Swaps an exact amount of input tokens owned by the caller
+
+```solidity
+function swapExactTokensForTokens(
+        address _tokenIn,
+        address _tokenOut,
+        uint256 _amountIn,
+        uint256 _minAmountOut,
+        uint256 _deadline
+    ) external nonReentrant ensure(_deadline) returns (uint256 amountOut);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _tokenIn | `address` | Address of the input token |
+| _tokenOut | `address` | Address of the output token |
+| _amountIn | `uint256` | Amount of input tokens to swap |
+| _minAmountOut | `uint256` | Minimum output amount accepted (slippage protection) |
+| _deadline | `uint256` | Unix timestamp after which the transaction reverts |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| amountOut | `uint256` | Amount of output tokens sent to the caller |
+
+<a id="swap-address-address-address-uint256-uint256"></a>
+
+### swap
+
+Executes a swap on behalf of `_sender` (used by the EIP-712 swap executor)
+
+```solidity
+function swap(address _sender, address _tokenIn, address _tokenOut, uint256 _amountIn, uint256 _minAmountOut)
+        external
+        nonReentrant
+        onlyAdminOrEIP712Swap;
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _sender | `address` | Address supplying the input tokens and receiving output tokens |
+| _tokenIn | `address` | Address of the input token |
+| _tokenOut | `address` | Address of the output token |
+| _amountIn | `uint256` | Amount of input tokens to swap |
+| _minAmountOut | `uint256` | Minimum output amount accepted by the sender |
+
+<a id="getamountout-address-address-uint256"></a>
+
+### getAmountOut
+
+Quotes the output of a swap after the protocol fee
+
+```solidity
+function getAmountOut(address _tokenIn, address _tokenOut, uint256 _amountIn)
+        public
+        view
+        returns (uint256 amountOut, uint256 feeAmount);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _tokenIn | `address` | Address of the input token |
+| _tokenOut | `address` | Address of the output token |
+| _amountIn | `uint256` | Amount of input tokens |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| amountOut | `uint256` | Amount of output tokens the swap would return |
+| feeAmount | `uint256` | Fee charged in output tokens |
 
 <a id="grantswaprole-address"></a>
 
 ### grantSwapRole
 
-Grants permission to execute swaps through the pool
-
-Grant EIP712 swap permission to an address
+Grants permission to execute delegated swaps through the pool
 
 ```solidity
 function grantSwapRole(address _swapper) external onlyRole(DEFAULT_ADMIN_ROLE);
@@ -175,7 +361,7 @@ function grantSwapRole(address _swapper) external onlyRole(DEFAULT_ADMIN_ROLE);
 
 ### revokeSwapRole
 
-Revoke EIP712 swap permission from an address
+Revokes permission to execute delegated swaps
 
 ```solidity
 function revokeSwapRole(address _swapper) external onlyRole(DEFAULT_ADMIN_ROLE);
@@ -185,7 +371,7 @@ function revokeSwapRole(address _swapper) external onlyRole(DEFAULT_ADMIN_ROLE);
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _swapper | `address` |  |
+| _swapper | `address` | Address from which the EIP-712 swap role will be revoked |
 
 <a id="getreserves"></a>
 
@@ -227,28 +413,92 @@ function getPrice(address _tokenIn, address _tokenOut) external view returns (ui
 | ---- | ---- | ----------- |
 | _price | `uint256` | Current reserve-based price scaled by 1e18 |
 
-<a id="swap-address-address-address-uint256-uint256"></a>
+<a id="_swap-address-address-address-uint256-uint256"></a>
 
-### swap
-
-Executes a token swap using the pool's current reserves
+### _swap
 
 ```solidity
-function swap(address _sender, address _tokenIn, address _tokenOut, uint256 _amountIn, uint256 _minAmountOut)
-        external
-        nonReentrant
-        onlyAdminOrEIP712Swap;
+function _swap(address _sender, address _tokenIn, address _tokenOut, uint256 _amountIn, uint256 _minAmountOut)
+        internal
+        returns (uint256 amountOut);
 ```
 
 **Parameters**
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _sender | `address` | Address supplying the input tokens and receiving output tokens |
-| _tokenIn | `address` | Address of the input token |
-| _tokenOut | `address` | Address of the output token |
-| _amountIn | `uint256` | Amount of input tokens to swap |
-| _minAmountOut | `uint256` | Minimum output amount accepted by the sender |
+| _sender | `address` |  |
+| _tokenIn | `address` |  |
+| _tokenOut | `address` |  |
+| _amountIn | `uint256` |  |
+| _minAmountOut | `uint256` |  |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| amountOut | `uint256` |  |
+
+<a id="_optimalamounts-uint256-uint256"></a>
+
+### _optimalAmounts
+
+```solidity
+function _optimalAmounts(uint256 _amount0Desired, uint256 _amount1Desired)
+        internal
+        view
+        returns (uint256 amount0, uint256 amount1);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _amount0Desired | `uint256` |  |
+| _amount1Desired | `uint256` |  |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| amount0 | `uint256` |  |
+| amount1 | `uint256` |  |
+
+<a id="_validatepair-address-address"></a>
+
+### _validatePair
+
+```solidity
+function _validatePair(address _tokenIn, address _tokenOut) internal view;
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _tokenIn | `address` |  |
+| _tokenOut | `address` |  |
+
+<a id="_reservesfor-address"></a>
+
+### _reservesFor
+
+```solidity
+function _reservesFor(address _tokenIn) internal view returns (uint256 reserveIn, uint256 reserveOut);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _tokenIn | `address` |  |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| reserveIn | `uint256` |  |
+| reserveOut | `uint256` |  |
 
 ## Events
 
@@ -257,28 +507,54 @@ function swap(address _sender, address _tokenIn, address _tokenOut, uint256 _amo
 Emitted when liquidity is added to the pool
 
 ```solidity
-event LiquidityAdded(address indexed _token, uint256 _amount);
+event LiquidityAdded(address indexed provider, uint256 amount0, uint256 amount1, uint256 liquidity);
 ```
 
 **Parameters**
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _token | `address` | Address of the deposited token |
-| _amount | `uint256` | Amount of tokens deposited |
+| provider | `address` | Address that supplied the liquidity |
+| amount0 | `uint256` | Amount of token0 deposited |
+| amount1 | `uint256` | Amount of token1 deposited |
+| liquidity | `uint256` | Amount of LP tokens minted |
+
+### LiquidityRemoved
+
+Emitted when liquidity is removed from the pool
+
+```solidity
+event LiquidityRemoved(address indexed provider, uint256 amount0, uint256 amount1, uint256 liquidity);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| provider | `address` | Address that burned LP tokens |
+| amount0 | `uint256` | Amount of token0 withdrawn |
+| amount1 | `uint256` | Amount of token1 withdrawn |
+| liquidity | `uint256` | Amount of LP tokens burned |
 
 ### Swap
 
 Emitted after a successful token swap
 
 ```solidity
-event Swap(address indexed _tokenIn, address indexed _tokenOut, uint256 _amountIn, uint256 _amountOut);
+event Swap(
+        address indexed _sender,
+        address indexed _tokenIn,
+        address indexed _tokenOut,
+        uint256 _amountIn,
+        uint256 _amountOut
+    );
 ```
 
 **Parameters**
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
+| _sender | `address` | Address that supplied input tokens and received output tokens |
 | _tokenIn | `address` | Address of the input token |
 | _tokenOut | `address` | Address of the output token |
 | _amountIn | `uint256` | Amount of input tokens supplied |
@@ -294,17 +570,9 @@ Thrown when pool does not have enough tokens
 error InsufficientReserves();
 ```
 
-### InsufficientTokenBalance
-
-Thrown when an account does not have enough tokens
-
-```solidity
-error InsufficientTokenBalance();
-```
-
 ### UnauthorizedSwapCaller
 
-Thrown when an unauthorized address attempts to execute a swap
+Thrown when an unauthorized address attempts to execute a delegated swap
 
 ```solidity
 error UnauthorizedSwapCaller(address caller);
@@ -315,20 +583,6 @@ error UnauthorizedSwapCaller(address caller);
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | caller | `address` | Address that attempted to execute the swap |
-
-### InvalidTokenAddress
-
-Thrown when a token does not belong to this liquidity pool
-
-```solidity
-error InvalidTokenAddress(address _token);
-```
-
-**Parameters**
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| _token | `address` | Invalid token address |
 
 ### InvalidTokenPair
 
@@ -374,5 +628,67 @@ Thrown when the pool does not have sufficient token allowance
 
 ```solidity
 error InsufficientAllowance();
+```
+
+### ZeroAmount
+
+Thrown when a zero amount is supplied
+
+```solidity
+error ZeroAmount();
+```
+
+### Expired
+
+Thrown when the transaction deadline has passed
+
+```solidity
+error Expired();
+```
+
+### InsufficientToken0Amount
+
+Thrown when the deposit or withdrawal amount of token0 is below the user's minimum
+
+```solidity
+error InsufficientToken0Amount(uint256 minimum, uint256 actual);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| minimum | `uint256` |  |
+| actual | `uint256` |  |
+
+### InsufficientToken1Amount
+
+Thrown when the deposit or withdrawal amount of token1 is below the user's minimum
+
+```solidity
+error InsufficientToken1Amount(uint256 minimum, uint256 actual);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| minimum | `uint256` |  |
+| actual | `uint256` |  |
+
+### InsufficientLiquidityMinted
+
+Thrown when a deposit would mint zero LP tokens
+
+```solidity
+error InsufficientLiquidityMinted();
+```
+
+### InsufficientLiquidityBurned
+
+Thrown when a withdrawal would return zero tokens
+
+```solidity
+error InsufficientLiquidityBurned();
 ```
 

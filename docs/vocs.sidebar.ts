@@ -32,4 +32,10 @@ export const sidebar = [
         },
       ],
     },
+    {
+      text: "src/mocks",
+      items: [
+        { text: "FaucetToken", link: "/src/mocks/contract.FaucetToken" },
+      ],
+    },
 ]

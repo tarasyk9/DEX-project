@@ -4,13 +4,13 @@ title: "VaultMultisig"
 
 # VaultMultisig
 
-[Git Source](https://github.com/tarasyk9/DEX-project/blob/65533ada8ce86eea939855b5e7715733e43cbc6f/src/VaultMultisig.sol)
+[Git Source](https://github.com/tarasyk9/DEX-project/blob/cc86da413fa00406fba3112dd5dd314fa2831886/src/VaultMultisig.sol)
 
 ## State Variables
 
 ### quorum
 
-The number of signers required to execute a transaction
+The number of signatures required to execute a transaction
 
 ```solidity
 uint256 public quorum;
@@ -24,6 +24,30 @@ The number of transfers executed
 uint256 public transfersCount;
 ```
 
+### operationsCount
+
+The number of contract operations executed
+
+```solidity
+uint256 public operationsCount;
+```
+
+### accessManager
+
+The access manager
+
+```solidity
+AccessManager public accessManager;
+```
+
+### currentMultiSigSigners
+
+The current multisig signers
+
+```solidity
+address[] public currentMultiSigSigners;
+```
+
 ### transfers
 
 The mapping of transfer IDs to transfer details
@@ -32,12 +56,20 @@ The mapping of transfer IDs to transfer details
 mapping(uint256 => Transfer) private transfers;
 ```
 
-### multisigSigners
+### operations
+
+The mapping of operation IDs to operation details
+
+```solidity
+mapping(uint256 => Operation) private operations;
+```
+
+### multiSigSigners
 
 The mapping for verification that address is a signer
 
 ```solidity
-mapping(address => bool) private multisigSigners;
+mapping(address => bool) private multiSigSigners;
 ```
 
 ## Functions
@@ -50,22 +82,63 @@ mapping(address => bool) private multisigSigners;
 modifier onlyMultisigSigner();
 ```
 
-<a id="constructor-address-uint256"></a>
+<a id="onlymultisigadmin"></a>
+
+### onlyMultisigAdmin
+
+```solidity
+modifier onlyMultisigAdmin();
+```
+
+<a id="constructor-address-uint256-address"></a>
 
 ### constructor
 
 Initializes the multisig contract
 
 ```solidity
-constructor(address[] memory _signers, uint256 _quorum);
+constructor(address[] memory _signers, uint256 _quorum, address _accessManager);
 ```
 
 **Parameters**
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| _signers | `address[]` | The array of signers |
-| _quorum | `uint256` | The number of signers required to execute a transaction |
+| _signers | `address[]` | The array of multisig signers |
+| _quorum | `uint256` | The number of signatures required to execute a transaction |
+| _accessManager | `address` |  |
+
+<a id="updatesigners-address"></a>
+
+### updateSigners
+
+Updates the multisig signers
+
+```solidity
+function updateSigners(address[] memory _signers) external onlyMultisigAdmin;
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _signers | `address[]` | The array of multisig signers |
+
+<a id="updatequorum-uint256"></a>
+
+### updateQuorum
+
+Updates the quorum
+
+```solidity
+function updateQuorum(uint256 _quorum) external onlyMultisigAdmin;
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _quorum | `uint256` | The new quorum |
 
 <a id="initiatetransfer-address-uint256"></a>
 
@@ -114,6 +187,58 @@ function executeTransfer(uint256 _transferId) external onlyMultisigSigner;
 | ---- | ---- | ----------- |
 | _transferId | `uint256` |  |
 
+<a id="initiateoperation-address-bytes-string"></a>
+
+### initiateOperation
+
+Initiates a contract operation (e.g., LiquidityPool function call)
+
+```solidity
+function initiateOperation(address _target, bytes memory _data, string memory _description)
+        public
+        onlyMultisigSigner;
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _target | `address` | The target contract address |
+| _data | `bytes` | The encoded function call data |
+| _description | `string` | Human readable description of the operation |
+
+<a id="approveoperation-uint256"></a>
+
+### approveOperation
+
+Approves a contract operation
+
+```solidity
+function approveOperation(uint256 _operationId) external onlyMultisigSigner;
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _operationId | `uint256` | The ID of the operation |
+
+<a id="executeoperation-uint256"></a>
+
+### executeOperation
+
+Executes a contract operation
+
+```solidity
+function executeOperation(uint256 _operationId) external onlyMultisigSigner;
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _operationId | `uint256` | The ID of the operation |
+
 <a id="receive"></a>
 
 ### receive
@@ -152,14 +277,43 @@ function getTransfer(uint256 _transferId)
 | approvals | `uint256` | The number of approvals required to execute the transfer |
 | executed | `bool` | Whether the transfer has been executed |
 
-<a id="hassignertransfer-uint256-address"></a>
+<a id="getoperation-uint256"></a>
 
-### hasSignerTransfer
+### getOperation
+
+Gets the details of an operation
+
+```solidity
+function getOperation(uint256 _operationId)
+        external
+        view
+        returns (address target, bytes memory data, string memory description, uint256 approvals, bool executed);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _operationId | `uint256` | The ID of the operation |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| target | `address` | The target contract address |
+| data | `bytes` | The encoded function call data |
+| description | `string` | The operation description |
+| approvals | `uint256` | The number of approvals received |
+| executed | `bool` | Whether the operation has been executed |
+
+<a id="hassignedtransfer-uint256-address"></a>
+
+### hasSignedTransfer
 
 Checks if a signer has signed a transfer
 
 ```solidity
-function hasSignerTransfer(uint256 _transferId, address _signer) external view returns (bool);
+function hasSignedTransfer(uint256 _transferId, address _signer) external view returns (bool);
 ```
 
 **Parameters**
@@ -174,6 +328,29 @@ function hasSignerTransfer(uint256 _transferId, address _signer) external view r
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | &lt;none&gt; | `bool` | hasSigned Whether the signer has signed the transfer |
+
+<a id="hassignedoperation-uint256-address"></a>
+
+### hasSignedOperation
+
+Checks if a signer has signed an operation
+
+```solidity
+function hasSignedOperation(uint256 _operationId, address _signer) external view returns (bool);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| _operationId | `uint256` | The ID of the operation |
+| _signer | `address` | The address of the signer |
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| &lt;none&gt; | `bool` | hasSigned Whether the signer has signed the operation |
 
 <a id="gettransfercount"></a>
 
@@ -191,6 +368,22 @@ function getTransferCount() external view returns (uint256);
 | ---- | ---- | ----------- |
 | &lt;none&gt; | `uint256` | The number of transfers |
 
+<a id="getoperationcount"></a>
+
+### getOperationCount
+
+Gets the number of operations
+
+```solidity
+function getOperationCount() public view returns (uint256);
+```
+
+**Returns**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| &lt;none&gt; | `uint256` | The number of operations |
+
 ## Events
 
 ### TransferInitiated
@@ -205,9 +398,9 @@ event TransferInitiated(uint256 indexed transferId, address indexed to, uint256 
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| transferId | `uint256` | The ID of the transfer |
-| to | `address` | The address of the recipient |
-| amount | `uint256` | The amount of the tokens |
+| transferId | `uint256` |  |
+| to | `address` |  |
+| amount | `uint256` |  |
 
 ### TransferApproved
 
@@ -238,11 +431,78 @@ event TransferExecuted(uint256 indexed transferId);
 | ---- | ---- | ----------- |
 | transferId | `uint256` | The ID of the transfer |
 
+### OperationInitiated
+
+Emitted when a contract operation is initiated
+
+```solidity
+event OperationInitiated(uint256 indexed operationId, address indexed target, string description);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| operationId | `uint256` |  |
+| target | `address` |  |
+| description | `string` |  |
+
+### OperationApproved
+
+Emitted when an operation is approved
+
+```solidity
+event OperationApproved(uint256 indexed operationId, address indexed approver);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| operationId | `uint256` | The ID of the operation |
+| approver | `address` | The address of the approver |
+
+### OperationExecuted
+
+Emitted when an operation is executed
+
+```solidity
+event OperationExecuted(uint256 indexed operationId);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| operationId | `uint256` | The ID of the operation |
+
+### MultiSigSignersUpdated
+
+Emitted when the multisig signers are updated
+
+```solidity
+event MultiSigSignersUpdated();
+```
+
+### QuorumUpdated
+
+Emitted when the quorum is updated
+
+```solidity
+event QuorumUpdated(uint256 quorum);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| quorum | `uint256` | The new quorum |
+
 ## Errors
 
 ### SignersArrayCannotBeEmpty
 
-Checks that the signers array is not empty
+Checks that signers array is not empty
 
 ```solidity
 error SignersArrayCannotBeEmpty();
@@ -250,13 +510,15 @@ error SignersArrayCannotBeEmpty();
 
 ### QuorumGreaterThanSigners
 
-Checks that quorum is not greater than number of signers
+Checks that quorum is not greather than the number of signers
 
 ```solidity
 error QuorumGreaterThanSigners();
 ```
 
 ### QuorumCannotBeZero
+
+Checks that quorum is greater than zero
 
 ```solidity
 error QuorumCannotBeZero();
@@ -272,7 +534,7 @@ error InvalidRecipient();
 
 ### InvalidAmount
 
-Checks that the amount is greater than zero
+Checks that amount is greater than zero
 
 ```solidity
 error InvalidAmount();
@@ -286,62 +548,6 @@ Checks that the signer is a multisig signer
 error InvalidMultisigSigner();
 ```
 
-### TransferFailed
-
-Checks that transfer is not failed
-
-```solidity
-error TransferFailed(uint256 transferId);
-```
-
-**Parameters**
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| transferId | `uint256` | The ID of the transfer |
-
-### TransferAlreadyExecuted
-
-Checks that the transfer is not already executed
-
-```solidity
-error TransferAlreadyExecuted(uint256 transferId);
-```
-
-**Parameters**
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| transferId | `uint256` | The ID of the transfer |
-
-### SignerAlreadyApproved
-
-Checks that the signer is not already approved transfer
-
-```solidity
-error SignerAlreadyApproved(address signer);
-```
-
-**Parameters**
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| signer | `address` | The address of the signer |
-
-### QuorumHasNotBeReached
-
-Checks that quorum was reached
-
-```solidity
-error QuorumHasNotBeReached(uint256 transferId);
-```
-
-**Parameters**
-
-| Name | Type | Description |
-| ---- | ---- | ----------- |
-| transferId | `uint256` | The ID of the transfer |
-
 ### InsufficientBalance
 
 Checks that the balance is sufficient for the transfer
@@ -354,14 +560,140 @@ error InsufficientBalance(uint256 balance, uint256 desiredAmount);
 
 | Name | Type | Description |
 | ---- | ---- | ----------- |
-| balance | `uint256` | The balance of current address |
-| desiredAmount | `uint256` | The amount desired to transfer |
+| balance | `uint256` |  |
+| desiredAmount | `uint256` |  |
+
+### TransferIsAlreadyExecuted
+
+Checks that the transfer is not already executed
+
+```solidity
+error TransferIsAlreadyExecuted(uint256 transferId);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| transferId | `uint256` | The ID of the transfer |
+
+### OperationIsAlreadyExecuted
+
+Checks that the operation is not already executed
+
+```solidity
+error OperationIsAlreadyExecuted(uint256 operationId);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| operationId | `uint256` | The ID of the operation |
+
+### SignerAlreadyApproved
+
+Checks that the signer is already approved
+
+```solidity
+error SignerAlreadyApproved(address signer);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| signer | `address` | The address of the signer |
+
+### TransferFailed
+
+Checks that the transfer failed
+
+```solidity
+error TransferFailed(uint256 transferId);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| transferId | `uint256` | The ID of the transfer |
+
+### OperationFailed
+
+Checks that the operation failed
+
+```solidity
+error OperationFailed(uint256 operationId);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| operationId | `uint256` | The ID of the operation |
+
+### QuorumHasNotBeenReached
+
+Checks that quorum was reached for transfer
+
+```solidity
+error QuorumHasNotBeenReached(uint256 transferId);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| transferId | `uint256` | The ID of the transfer |
+
+### OperationQuorumHasNotBeenReached
+
+Checks that quorum was reached for operation
+
+```solidity
+error OperationQuorumHasNotBeenReached(uint256 operationId);
+```
+
+**Parameters**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| operationId | `uint256` | The ID of the operation |
+
+### InvalidMultisigAdmin
+
+Checks that the signer is a multisig admin
+
+```solidity
+error InvalidMultisigAdmin();
+```
+
+### InvalidTarget
+
+Checks that target address is not zero
+
+```solidity
+error InvalidTarget();
+```
+
+### InvalidOperationData
+
+Checks that operation data is not empty
+
+```solidity
+error InvalidOperationData();
+```
 
 ## Structs
 
 ### Transfer
 
-The struct of a transfer
+<i>
+
+The struct is used to store the details of a transfer
+
+</i>
 
 ```solidity
 struct Transfer {
@@ -381,5 +713,35 @@ struct Transfer {
 | amount | `uint256` | The amount of tokens to transfer |
 | approvals | `uint256` | The number of approvals required to execute the transfer |
 | executed | `bool` | Whether the transfer has been executed |
+| approved | `mapping(address => bool)` | The mapping of signers to their approval status |
+
+### Operation
+
+<i>
+
+The struct is used to store the details of a contract operation
+
+</i>
+
+```solidity
+struct Operation {
+        address target;
+        bytes data;
+        string description;
+        uint256 approvals;
+        bool executed;
+        mapping(address => bool) approved;
+    }
+```
+
+**Properties**
+
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+| target | `address` | The target contract address |
+| data | `bytes` | The encoded function call data |
+| description | `string` | Human readable description |
+| approvals | `uint256` | The number of approvals received |
+| executed | `bool` | Whether the operation has been executed |
 | approved | `mapping(address => bool)` | The mapping of signers to their approval status |
 
