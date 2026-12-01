@@ -1,0 +1,44 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePublicClient } from "wagmi";
+import type { Hash } from "viem";
+import { errorMessage } from "../lib/format";
+
+export type TxStatus =
+  | { state: "idle" }
+  | { state: "pending"; label: string; hash?: Hash }
+  | { state: "success"; label: string; hash: Hash }
+  | { state: "error"; message: string };
+
+/**
+ * Runs a sequence of steps (e.g. approve → swap), waits for each receipt,
+ * then refreshes all on-chain reads.
+ */
+export function useTx() {
+  const client = usePublicClient();
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState<TxStatus>({ state: "idle" });
+
+  async function run(steps: { label: string; send: () => Promise<Hash> }[]) {
+    if (!client) return false;
+    try {
+      let last: { label: string; hash: Hash } | undefined;
+      for (const step of steps) {
+        setStatus({ state: "pending", label: step.label });
+        const hash = await step.send();
+        setStatus({ state: "pending", label: step.label, hash });
+        const receipt = await client.waitForTransactionReceipt({ hash });
+        if (receipt.status !== "success") throw new Error(`${step.label}: transaction reverted`);
+        last = { label: step.label, hash };
+      }
+      if (last) setStatus({ state: "success", ...last });
+      await queryClient.invalidateQueries();
+      return true;
+    } catch (err) {
+      setStatus({ state: "error", message: errorMessage(err) });
+      return false;
+    }
+  }
+
+  return { status, run, busy: status.state === "pending", reset: () => setStatus({ state: "idle" }) };
+}

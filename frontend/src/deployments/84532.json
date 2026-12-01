@@ -1,0 +1,11 @@
+{
+  "chainId": 84532,
+  "eip712Swap": "0x3160E185BB2435A7a3766941d2DaA2F804d08928",
+  "faucet": true,
+  "feeManager": "0x1B08Ff5742e194944D72ce0f270B5CD01327e95B",
+  "feeManagerImplementation": "0x95F0BAb0a9009bd3f860AE86c30b9788537F9E10",
+  "pool": "0x9D379Db9CD764FA55190d610Be950D1F37ec8a4a",
+  "startBlock": 66105266,
+  "token0": "0xe6675a2178401f6Be1fad19A4A7B56f5d02399d6",
+  "token1": "0xd9E6a6B17C5cb738D1de71FC9bf5Cb2Eb5Bb5E38"
+}
