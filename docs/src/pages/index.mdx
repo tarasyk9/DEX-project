@@ -140,9 +140,12 @@ The deployer needs Base Sepolia ETH for gas. The script writes
 ```sh
 cp .env.example .env   # fill in SEPOLIA_RPC_URL and ETHERSCAN_API_KEY
 source .env
-forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --verify \
+forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --verify --skip-simulation --slow \
   --account <your-cast-wallet>   # or --private-key / --ledger
 ```
+
+`--skip-simulation` lets the node estimate gas: Sepolia prices contract creation
+higher than Foundry's local EVM, so locally estimated gas limits run out.
 
 The script writes the addresses to `frontend/src/deployments/<chainId>.json`; commit that file
 so the app picks the network up. Set `TOKEN0`/`TOKEN1` to use existing tokens instead of
