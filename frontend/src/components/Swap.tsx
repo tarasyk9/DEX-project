@@ -30,7 +30,7 @@ export function Swap({ d, pool }: { d: Deployment; pool: PoolState }) {
   const client = usePublicClient({ chainId: d.chainId });
   const { writeContractAsync } = useWriteContract();
   const { signTypedDataAsync } = useSignTypedData();
-  const tx = useTx();
+  const tx = useTx(d.chainId);
 
   const [zeroForOne, setZeroForOne] = useState(true);
   const [amount, setAmount] = useState("");
@@ -71,7 +71,7 @@ export function Swap({ d, pool }: { d: Deployment; pool: PoolState }) {
       steps.push({
         label: `Approve ${tIn.symbol}`,
         send: () =>
-          writeContractAsync({ address: tIn.address, abi: erc20Abi, functionName: "approve", args: [d.pool, amountIn] }),
+          writeContractAsync({ chainId: d.chainId, address: tIn.address, abi: erc20Abi, functionName: "approve", args: [d.pool, amountIn] }),
       });
     }
     if (mode === "direct") {
@@ -79,6 +79,7 @@ export function Swap({ d, pool }: { d: Deployment; pool: PoolState }) {
         label: `Swap ${tIn.symbol} → ${tOut.symbol}`,
         send: () =>
           writeContractAsync({
+            chainId: d.chainId,
             address: d.pool,
             abi: liquidityPoolAbi,
             functionName: "swapExactTokensForTokens",
@@ -112,6 +113,7 @@ export function Swap({ d, pool }: { d: Deployment; pool: PoolState }) {
             message: request,
           });
           return writeContractAsync({
+            chainId: d.chainId,
             address: d.eip712Swap,
             abi: eip712SwapAbi,
             functionName: "executeSwap",

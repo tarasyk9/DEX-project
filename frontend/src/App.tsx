@@ -67,7 +67,7 @@ export default function App() {
           </section>
           <aside className="side">
             <PoolStats pool={pool} />
-            {d.faucet && <Faucet pool={pool} />}
+            {d.faucet && <Faucet d={d} pool={pool} />}
             <Activity d={d} pool={pool} />
           </aside>
         </main>

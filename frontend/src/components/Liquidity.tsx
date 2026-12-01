@@ -50,7 +50,7 @@ function Position({ pool }: { pool: PoolState }) {
 function Add({ d, pool }: { d: Deployment; pool: PoolState }) {
   const { isConnected } = useAccount();
   const { writeContractAsync } = useWriteContract();
-  const tx = useTx();
+  const tx = useTx(d.chainId);
   const [a0, setA0] = useState("");
   const [a1, setA1] = useState("");
   const [slippage, setSlippage] = useState(50);
@@ -82,7 +82,7 @@ function Add({ d, pool }: { d: Deployment; pool: PoolState }) {
         steps.push({
           label: `Approve ${token.symbol}`,
           send: () =>
-            writeContractAsync({ address: token.address, abi: erc20Abi, functionName: "approve", args: [d.pool, amount] }),
+            writeContractAsync({ chainId: d.chainId, address: token.address, abi: erc20Abi, functionName: "approve", args: [d.pool, amount] }),
         });
       }
     }
@@ -92,6 +92,7 @@ function Add({ d, pool }: { d: Deployment; pool: PoolState }) {
       label: "Add liquidity",
       send: () =>
         writeContractAsync({
+            chainId: d.chainId,
           address: d.pool,
           abi: liquidityPoolAbi,
           functionName: "addLiquidity",
@@ -156,7 +157,7 @@ function Add({ d, pool }: { d: Deployment; pool: PoolState }) {
 function Remove({ d, pool }: { d: Deployment; pool: PoolState }) {
   const { isConnected } = useAccount();
   const { writeContractAsync } = useWriteContract();
-  const tx = useTx();
+  const tx = useTx(d.chainId);
   const [percent, setPercent] = useState(50);
   const [slippage, setSlippage] = useState(50);
 
@@ -170,6 +171,7 @@ function Remove({ d, pool }: { d: Deployment; pool: PoolState }) {
         label: "Remove liquidity",
         send: () =>
           writeContractAsync({
+            chainId: d.chainId,
             address: d.pool,
             abi: liquidityPoolAbi,
             functionName: "removeLiquidity",

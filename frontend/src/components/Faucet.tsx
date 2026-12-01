@@ -1,13 +1,14 @@
 import { useAccount, useWriteContract } from "wagmi";
 import { faucetTokenAbi } from "../abis";
+import type { Deployment } from "../deployments";
 import type { PoolState } from "../hooks/usePool";
 import { useTx } from "../hooks/useTx";
 import { TxStatusView } from "./TxStatusView";
 
-export function Faucet({ pool }: { pool: PoolState }) {
+export function Faucet({ d, pool }: { d: Deployment; pool: PoolState }) {
   const { isConnected } = useAccount();
   const { writeContractAsync } = useWriteContract();
-  const tx = useTx();
+  const tx = useTx(d.chainId);
 
   return (
     <section className="card">
@@ -22,7 +23,7 @@ export function Faucet({ pool }: { pool: PoolState }) {
               tx.run([
                 {
                   label: `Claim ${t.symbol}`,
-                  send: () => writeContractAsync({ address: t.address, abi: faucetTokenAbi, functionName: "faucet" }),
+                  send: () => writeContractAsync({ chainId: d.chainId, address: t.address, abi: faucetTokenAbi, functionName: "faucet" }),
                 },
               ])
             }

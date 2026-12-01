@@ -26,6 +26,10 @@ export function deadline(minutes = 20): bigint {
 
 export function errorMessage(err: unknown): string {
   if (err instanceof BaseError) {
+    const code = (err.walk((e) => typeof (e as { code?: unknown }).code === "number") as { code?: number } | null)?.code;
+    if (code === -32002)
+      return "Your wallet has a pending request or its RPC is unavailable. Open the wallet, finish or reject any pending request, check that it is on the right network, and try again.";
+    if (code === 4001) return "Request rejected in the wallet.";
     const reverted = err.walk((e) => (e as { data?: { errorName?: string } }).data?.errorName !== undefined) as
       | { data?: { errorName?: string; args?: readonly unknown[] } }
       | null;

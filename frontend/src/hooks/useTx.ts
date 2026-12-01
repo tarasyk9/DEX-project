@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { usePublicClient } from "wagmi";
+import { useAccount, usePublicClient, useSwitchChain } from "wagmi";
 import type { Hash } from "viem";
 import { errorMessage } from "../lib/format";
+import type { ChainId } from "../deployments";
 
 export type TxStatus =
   | { state: "idle" }
@@ -12,16 +13,23 @@ export type TxStatus =
 
 /**
  * Runs a sequence of steps (e.g. approve → swap), waits for each receipt,
- * then refreshes all on-chain reads.
+ * then refreshes all on-chain reads. Switches the wallet to `chainId` first
+ * (the wallet offers to add the network if it doesn't know it).
  */
-export function useTx() {
-  const client = usePublicClient();
+export function useTx(chainId: ChainId) {
+  const client = usePublicClient({ chainId });
+  const { chainId: walletChainId } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<TxStatus>({ state: "idle" });
 
   async function run(steps: { label: string; send: () => Promise<Hash> }[]) {
     if (!client) return false;
     try {
+      if (walletChainId !== chainId) {
+        setStatus({ state: "pending", label: "Switch network" });
+        await switchChainAsync({ chainId });
+      }
       let last: { label: string; hash: Hash } | undefined;
       for (const step of steps) {
         setStatus({ state: "pending", label: step.label });
