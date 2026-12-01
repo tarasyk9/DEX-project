@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAccount, useSwitchChain } from "wagmi";
+import { useAccount, useBalance, useSwitchChain } from "wagmi";
 import { Activity } from "./components/Activity";
 import { ConnectButton } from "./components/ConnectButton";
 import { Faucet } from "./components/Faucet";
@@ -9,13 +9,13 @@ import { Swap } from "./components/Swap";
 import { config } from "./wagmi";
 import { deployments, getDeployment } from "./deployments";
 import { usePool } from "./hooks/usePool";
-import { errorMessage } from "./lib/format";
+import { errorMessage, shortAddress } from "./lib/format";
 
 const supportedChains = config.chains.filter((c) => deployments[c.id]);
 const defaultChainId = supportedChains[0]?.id;
 
 export default function App() {
-  const { chainId: walletChainId, isConnected } = useAccount();
+  const { address, chainId: walletChainId, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
   const [tab, setTab] = useState<"swap" | "pool">("swap");
 
@@ -23,6 +23,8 @@ export default function App() {
   const chainId = isConnected && !wrongNetwork ? walletChainId : defaultChainId;
   const d = getDeployment(chainId);
   const { pool, isLoading, error } = usePool(d);
+  const gas = useBalance({ address, chainId: d?.chainId, query: { enabled: !!address && !!d, refetchInterval: 15_000 } });
+  const chainName = config.chains.find((c) => c.id === d?.chainId)?.name;
 
   return (
     <div className="app">
@@ -41,6 +43,13 @@ export default function App() {
               {c.name}
             </button>
           ))}
+        </div>
+      )}
+
+      {isConnected && address && d && gas.data?.value === 0n && (
+        <div className="notice error banner">
+          Account {shortAddress(address)} has no {chainName} ETH to pay for gas, so the wallet cannot send
+          transactions. Get some from a {chainName} faucet or switch to an account that has it.
         </div>
       )}
 
