@@ -3,7 +3,7 @@
 A decentralized exchange implemented in Solidity using
 a constant-product AMM (x * y = k).
 
-[Launch App](https://dex-project-three.vercel.app) · [Documentation](https://tarasyk9.github.io/DEX-project/)
+[Documentation](https://tarasyk9.github.io/DEX-project/)
 
 ## Features
 
@@ -67,8 +67,6 @@ forge build
 
 ## dApp
 
-Live on Base Sepolia: **https://dex-project-three.vercel.app**
-
 The `frontend/` folder contains a React app that lets users:
 
 - connect a wallet (any injected wallet, plus WalletConnect if configured)
@@ -99,27 +97,14 @@ anvil's test accounts.
 ### Deploy to Base Sepolia
 
 ```sh
-cp .env.example .env   # set PRIVATE_KEY, BASE_SEPOLIA_RPC_URL and ETHERSCAN_API_KEY
+cp .env.example .env   # set BASE_SEPOLIA_RPC_URL and ETHERSCAN_API_KEY
 source .env
-forge script script/Deploy.s.sol --rpc-url base_sepolia --broadcast --verify
+cast wallet import deployer --interactive   # once: stores your key encrypted
+forge script script/Deploy.s.sol --rpc-url base_sepolia --broadcast --verify --account deployer
 ```
 
-Use a testnet-only wallet for `PRIVATE_KEY` (`.env` is git-ignored). Instead of a key in
-`.env` you can leave `PRIVATE_KEY` empty and pass `--account <name>` (see `cast wallet import`).
 The deployer needs Base Sepolia ETH for gas. The script writes
 `frontend/src/deployments/84532.json`; commit it so the app shows the network.
-
-### Deploy to Ethereum Sepolia
-
-```sh
-cp .env.example .env   # fill in SEPOLIA_RPC_URL and ETHERSCAN_API_KEY
-source .env
-forge script script/Deploy.s.sol --rpc-url sepolia --broadcast --verify --skip-simulation --slow \
-  --account <your-cast-wallet>   # or --private-key / --ledger
-```
-
-`--skip-simulation` lets the node estimate gas: Sepolia prices contract creation
-higher than Foundry's local EVM, so locally estimated gas limits run out.
 
 The script writes the addresses to `frontend/src/deployments/<chainId>.json`; commit that file
 so the app picks the network up. Set `TOKEN0`/`TOKEN1` to use existing tokens instead of
