@@ -37,7 +37,9 @@ export function errorMessage(err: unknown): string {
       const args = reverted.data.args?.length ? `(${reverted.data.args.map(String).join(", ")})` : "";
       return `Contract reverted: ${reverted.data.errorName}${args}`;
     }
-    return err.shortMessage;
+    // Unknown/internal RPC errors hide the wallet's real message in `details`.
+    const details = err.details && !err.shortMessage.includes(err.details) ? ` — ${err.details}` : "";
+    return `${err.shortMessage}${details}${code !== undefined ? ` (code ${code})` : ""}`;
   }
   return err instanceof Error ? err.message : String(err);
 }

@@ -25,6 +25,7 @@ export function useTx(chainId: ChainId) {
 
   async function run(steps: { label: string; send: () => Promise<Hash> }[]) {
     if (!client) return false;
+    let current = "Switch network";
     try {
       if (walletChainId !== chainId) {
         setStatus({ state: "pending", label: "Switch network" });
@@ -32,6 +33,7 @@ export function useTx(chainId: ChainId) {
       }
       let last: { label: string; hash: Hash } | undefined;
       for (const step of steps) {
+        current = step.label;
         setStatus({ state: "pending", label: step.label });
         const hash = await step.send();
         setStatus({ state: "pending", label: step.label, hash });
@@ -43,7 +45,8 @@ export function useTx(chainId: ChainId) {
       await queryClient.invalidateQueries();
       return true;
     } catch (err) {
-      setStatus({ state: "error", message: errorMessage(err) });
+      console.error(`[DEX] ${current} failed`, err);
+      setStatus({ state: "error", message: `${current} failed: ${errorMessage(err)}` });
       return false;
     }
   }
