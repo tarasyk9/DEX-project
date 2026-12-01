@@ -12,7 +12,11 @@ out/
 /broadcast/**/dry-run/
 
 # Docs
-docs/
+docs/node_modules/
+docs/dist/
+
+# macOS
+.DS_Store
 
 # Dotenv file
 .env
