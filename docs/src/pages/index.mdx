@@ -3,7 +3,7 @@
 A decentralized exchange implemented in Solidity using
 a constant-product AMM (x * y = k).
 
-[Documentation](https://tarasyk9.github.io/DEX-project/)
+[Launch App](https://dex-project-three.vercel.app) · [Documentation](https://tarasyk9.github.io/DEX-project/)
 
 ## Features
 
@@ -80,6 +80,8 @@ forge build
 All contracts are verified on Basescan. Swap fee: 0.3%.
 
 ## dApp
+
+Live on Base Sepolia: **https://dex-project-three.vercel.app**
 
 The `frontend/` folder contains a React app that lets users:
 

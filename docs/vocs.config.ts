@@ -14,5 +14,10 @@ export default defineConfig({
     text: 'Suggest changes to this page',
   },
 
+  topNav: [
+    { text: 'Launch App', link: 'https://dex-project-three.vercel.app' },
+    { text: 'GitHub', link: 'https://github.com/tarasyk9/DEX-project' },
+  ],
+
   sidebar,
 })
