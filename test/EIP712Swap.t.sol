@@ -61,8 +61,7 @@ contract EIP712SwapTest is Test {
 
     function test_ExecuteSwap_Success() public {
         // First, add liquidity to the pool so swaps can work
-        pool.addLiquidity(address(token0), 10000e18);
-        pool.addLiquidity(address(token1), 10000e18);
+        pool.addLiquidity(10000e18, 10000e18, 0, 0, block.timestamp);
 
         // Check initial balances
         uint256 userToken0Before = token0.balanceOf(user);
@@ -99,8 +98,7 @@ contract EIP712SwapTest is Test {
 
     function test_ExecuteSwap_MultipleSwaps() public {
         // Add liquidity
-        pool.addLiquidity(address(token0), 10000e18);
-        pool.addLiquidity(address(token1), 10000e18);
+        pool.addLiquidity(10000e18, 10000e18, 0, 0, block.timestamp);
 
         // Execute first swap
         ISwap.SwapRequest memory firstSwap = ISwap.SwapRequest({
