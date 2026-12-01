@@ -6,7 +6,27 @@ export function TxStatusView({ status }: { status: TxStatus }) {
   const explorer = chain?.blockExplorers?.default.url;
   if (status.state === "idle") return null;
 
-  if (status.state === "error") return <div className="notice error">{status.message}</div>;
+  if (status.state === "error")
+    return (
+      <div className="notice error">
+        {status.message}
+        <div className="small">
+          Network: {status.chainName ?? "—"} · From: {status.from ?? "—"}
+          {status.hash && (
+            <>
+              {" · Tx: "}
+              {explorer ? (
+                <a href={`${explorer}/tx/${status.hash}`} target="_blank" rel="noreferrer">
+                  {status.hash}
+                </a>
+              ) : (
+                <code>{status.hash}</code>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    );
 
   const link =
     "hash" in status && status.hash ? (

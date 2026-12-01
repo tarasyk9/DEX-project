@@ -9,7 +9,7 @@ export type TxStatus =
   | { state: "idle" }
   | { state: "pending"; label: string; hash?: Hash }
   | { state: "success"; label: string; hash: Hash }
-  | { state: "error"; message: string };
+  | { state: "error"; message: string; hash?: Hash; from?: string; chainName?: string };
 
 /**
  * Runs a sequence of steps (e.g. approve → swap), waits for each receipt,
@@ -18,7 +18,7 @@ export type TxStatus =
  */
 export function useTx(chainId: ChainId) {
   const client = usePublicClient({ chainId });
-  const { chainId: walletChainId } = useAccount();
+  const { chainId: walletChainId, address } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<TxStatus>({ state: "idle" });
@@ -26,6 +26,7 @@ export function useTx(chainId: ChainId) {
   async function run(steps: { label: string; send: () => Promise<Hash> }[]) {
     if (!client) return false;
     let current = "Switch network";
+    let lastHash: Hash | undefined;
     try {
       if (walletChainId !== chainId) {
         setStatus({ state: "pending", label: "Switch network" });
@@ -36,6 +37,7 @@ export function useTx(chainId: ChainId) {
         current = step.label;
         setStatus({ state: "pending", label: step.label });
         const hash = await step.send();
+        lastHash = hash;
         setStatus({ state: "pending", label: step.label, hash });
         const receipt = await client.waitForTransactionReceipt({ hash });
         if (receipt.status !== "success") throw new Error(`${step.label}: transaction reverted`);
@@ -46,7 +48,13 @@ export function useTx(chainId: ChainId) {
       return true;
     } catch (err) {
       console.error(`[DEX] ${current} failed`, err);
-      setStatus({ state: "error", message: `${current} failed: ${errorMessage(err)}` });
+      setStatus({
+        state: "error",
+        message: `${current} failed: ${errorMessage(err)}`,
+        hash: lastHash,
+        from: address,
+        chainName: client.chain.name,
+      });
       return false;
     }
   }
