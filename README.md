@@ -79,6 +79,18 @@ forge build
 
 All contracts are verified on Basescan. Swap fee: 0.3%.
 
+### Ethereum Sepolia (chain id 11155111)
+
+| Contract | Address |
+|---|---|
+| LiquidityPool (DEX-LP) | [`0x3F9169b0007892bf2d1fF169416D9d28097707Ef`](https://sepolia.etherscan.io/address/0x3F9169b0007892bf2d1fF169416D9d28097707Ef) |
+| EIP712Swap | [`0x0b2531e528D944Ca471Fe84C7c26b6eDAb87BE44`](https://sepolia.etherscan.io/address/0x0b2531e528D944Ca471Fe84C7c26b6eDAb87BE44) |
+| FeeManager (proxy) | [`0xe2D21c228F06cAd74b58c4ab7a85d499a8851b0a`](https://sepolia.etherscan.io/address/0xe2D21c228F06cAd74b58c4ab7a85d499a8851b0a) |
+| tWETH (faucet token) | [`0x74FC1d3F858bdeE50CCDe107db310905ab24c7Be`](https://sepolia.etherscan.io/address/0x74FC1d3F858bdeE50CCDe107db310905ab24c7Be) |
+| tUSDC (faucet token) | [`0x3670E0e638A380A6Ad09E12C97EFcCA5B992AB7f`](https://sepolia.etherscan.io/address/0x3670E0e638A380A6Ad09E12C97EFcCA5B992AB7f) |
+
+All contracts are verified on Etherscan.
+
 ## dApp
 
 Live on Base Sepolia: **https://dex-project-three.vercel.app**
